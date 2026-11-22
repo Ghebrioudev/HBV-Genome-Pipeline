@@ -173,7 +173,25 @@ HBV-Genome-Pipeline/
 
 `data/`, `results/`, `logs/` and `archives/` are (re)created by `run.sh`.
 
-## 6. Scheduled run (cron)
+## 6. Git branches
+
+The project is organized into **7 Git branches**, separating the main
+development areas and the integration work.
+
+| Branch | Description |
+|---|---|
+| `main` | Main branch containing the stable project version. |
+| `anti-sprint` | Branch used for the project's anti-sprint workflow. |
+| `feature/data-collection` | NCBI data collection, downloading, and validation. |
+| `feature/data-preprocessing` | Cleaning, filtering, and preprocessing of HBV sequences. |
+| `feature/sequence-comparison` | Sequence alignment and nucleotide mutation detection. |
+| `feature/statistics-visualization` | Statistical analysis, figures, and data visualization. |
+| `feature/pipeline-integration-final` | Integration of the pipeline components into the final workflow. |
+
+All 7 branches are available on the
+[GitHub Branches page](https://github.com/Ghebrioudev/HBV-Genome-Pipeline/branches).
+
+## 7. Scheduled run (cron)
 
 The template `scripts/cron/hbv-pipeline.cron` runs the pipeline **every Sunday
 at 03:00** with a fresh NCBI snapshot (`./run.sh -f`). Install it with:
@@ -190,14 +208,14 @@ The installed line is
 Each scheduled run writes its own `logs/run_*.log` and a new dated archive;
 `run.sh` refuses to start if a previous run is still in progress.
 
-## 7. Permissions
+## 8. Permissions
 
 * All scripts are executable (`chmod +x`, mode `100755` in git).
 * After verification, `data-collection/data/raw/` (the NCBI package) is made
   **read-only** (`chmod -R a-w`). `run.sh` restores write permission only for
   the download stage and locks the data again right after.
 
-## 8. Tests
+## 9. Tests
 
 ```bash
 bash tests/run_tests.sh               # all suites (≈ 110 tests, offline, ~30 s)
@@ -215,7 +233,7 @@ bash tests/run_integration_test.sh    # only the end-to-end run.sh tests
 
 The tests never contact NCBI and never touch the real dataset.
 
-## 9. Results of the reference run
+## 10. Results of the reference run
 
 The reference snapshot (NCBI, taxon 10404, retrieved 14 November 2026) gave:
 142,288 records → **140,889 HBV records** after filtering → **128,406
@@ -225,7 +243,7 @@ sequences analysed** → **10,567,649 mutation events** (10,098,062 definitive)
 NCBI Virus grows continuously, so a new download gives slightly different
 counts; `SOURCES.md` and `results/mutation_analysis.json` record what was used.
 
-## 10. Limitations
+## 11. Limitations
 
 * Most records (≈ 90 %) are **partial** genomes; frequencies are computed over
   the sequences that were analysed, whatever region they cover.
@@ -244,7 +262,7 @@ counts; `SOURCES.md` and `results/mutation_analysis.json` record what was used.
 Details: [PREPROCESSING.md](PREPROCESSING.md), [TASK3.md](TASK3.md),
 [data-collection/README.md](data-collection/README.md).
 
-## 11. Work distribution
+## 12. Work distribution
 
 | Member | Main responsibility |
 |---|---|

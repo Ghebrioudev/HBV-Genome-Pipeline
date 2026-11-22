@@ -246,22 +246,14 @@ Details: [PREPROCESSING.md](PREPROCESSING.md), [TASK3.md](TASK3.md),
 
 ## 11. Work distribution
 
-> **TODO (group):** replace with the real names and the group number before submission.
-
 | Member | Main responsibility |
 |---|---|
-| Student 1 — *Name* | Stage 1: NCBI data collection, validation, checksums (`data-collection/`) |
-| Student 2 — *Name* | Stage 2: preprocessing and HBV filtering (`preprocess.py`) |
-| Student 3 — *Name* | Stage 3: MAFFT alignment and mutation detection (`analyze_mutations.py`) |
-| Student 4 — *Name* | Stage 4: statistics, figures, dashboard (`statistics.py`, `report/`) |
-| Student 5 — *Name* | Orchestration and system administration (`run.sh`, `scripts/`, cron, tests, report) |
+| Student 1 — Achraf   | Stage 1: NCBI data collection, validation, checksums (`data-collection/`) |
+| Student 2 — Ghebriou | Stage 2: preprocessing and HBV filtering (`preprocess.py`) |
+| Student 3 — Ghebriou | Stage 3: MAFFT alignment and mutation detection (`analyze_mutations.py`) |
+| Student 4 — Okba     | Stage 4: statistics, figures, dashboard (`statistics.py`, `report/`) |
+| Student 5 — Ghebriou | Orchestration and system administration (`run.sh`, `scripts/`, cron, tests, report) |
 
-## 12. Submission
-
-```bash
-bash scripts/make_submission.sh -g XX     # -> dist/Projet_Maladie_Groupe_XX.zip
-```
-
-The archive contains `LIEN_GIT.txt` (repository URL + `HEAD` commit hash), the
+The archive contains the
 code, `README.md`, `SOURCES.md` and `rapport.pdf`, but **no data**: `run.sh`
 downloads and verifies the dataset itself. Commit and push before building it.

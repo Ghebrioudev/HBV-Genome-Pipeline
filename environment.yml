@@ -1,0 +1,11 @@
+name: hbv-pipeline
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python>=3.11,<3.13
+  - pandas>=2.2
+  - matplotlib>=3.8
+  - mafft>=7.487
+  - pip

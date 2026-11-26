@@ -51,14 +51,26 @@ def gather():
     task1_manifest = json.loads(
         (ROOT / "data-collection" / "data" / "processed" / "manifest.json").read_text()
     )
-    return analysis, stats, types, top, cleaning, task1_manifest
+
+    genotype_path = RESULTS / "genotype_comparison.csv"
+    genotype_rows = []
+    if stats.get("genotype_comparison") and genotype_path.is_file():
+        with genotype_path.open(newline="") as handle:
+            genotype_rows = list(csv.DictReader(handle))
+    # Treat the summary flag and actual output as a pair. A stale CSV from an
+    # older run must not be rendered when the current run skipped stratification.
+    if not stats.get("genotype_comparison") or not genotype_rows:
+        genotype_rows = []
+    genotype_figure = RESULTS / "figures" / "genotype_heatmap.png"
+    genotype_figure_data = embed(genotype_figure) if genotype_rows and genotype_figure.is_file() else None
+    return analysis, stats, types, top, cleaning, task1_manifest, genotype_rows, genotype_figure_data
 
 
-def render(analysis, stats, types, top, cleaning, task1_manifest):
+def render(analysis, stats, types, top, cleaning, task1_manifest, genotype_rows, genotype_figure_data):
     counts = analysis["counts"]
     cleaning_counts = cleaning["counts"]
     completeness = cleaning["retained_completeness_counts"]
-    max_type = max(int(row["n_mutations"]) for row in types)
+    max_type = max((int(row["n_mutations"]) for row in types), default=1)
     type_rows = "".join(
         '<div class="trow"><span class="tname">{name}</span>'
         '<span class="tbar"><i style="width:{width:.1f}%;background:{color}"></i></span>'
@@ -71,7 +83,7 @@ def render(analysis, stats, types, top, cleaning, task1_manifest):
         )
         for row in types
     )
-    max_freq = max(float(row["frequency"]) for row in top)
+    max_freq = max((float(row["frequency"]) for row in top), default=1.0)
     top_rows = "".join(
         '<tr><td class="mono">{mutation}</td><td>{type}</td><td class="num">{seqs}</td>'
         '<td class="fcell"><span class="fbar"><i style="width:{width:.1f}%"></i></span>'
@@ -111,6 +123,45 @@ def render(analysis, stats, types, top, cleaning, task1_manifest):
     )
     top_fig = embed(RESULTS / "figures" / "top_mutations.png")
     genome_fig = embed(RESULTS / "figures" / "mutations_along_genome.png")
+    genotype_sizes = {}
+    for row in genotype_rows:
+        genotype_sizes[row["genotype"]] = int(row["genotype_size"])
+    labelled_total = sum(genotype_sizes.values())
+    genotype_table_rows = "".join(
+        '<tr><td>{genotype}</td><td class="num">{size}</td><td class="mono">{mutation}</td>'
+        '<td class="num">{n}</td><td class="num">{frequency:.1f}%</td></tr>'.format(
+            genotype=html.escape(row["genotype"]),
+            size=number(row["genotype_size"]),
+            mutation=html.escape(row["mutation"]),
+            n=number(row["n_sequences"]),
+            frequency=float(row["frequency"]) * 100,
+        )
+        for row in genotype_rows
+    )
+    if genotype_rows:
+        genotype_section = (
+            '<div class="grid"><div class="card"><h2>Genotype-stratified mutation frequencies</h2>'
+            '<div class="table-scroll"><table><thead><tr><th>Genotype</th><th class="num">Labelled sequences</th>'
+            '<th>Mutation</th><th class="num">Carriers</th><th class="num">Frequency</th></tr></thead>'
+            f'<tbody>{genotype_table_rows}</tbody></table></div>'
+            '<div class="note">Only accessions with an explicit, unambiguous genotype annotation are included. '
+            'Subgenotypes are grouped under their parent genotype.</div></div>'
+            + (f'<div class="card"><h2>Genotype heatmap · top mutations</h2>'
+               f'<img src="data:image/png;base64,{genotype_figure_data}" alt="Genotype mutation frequency heatmap"></div>'
+               if genotype_figure_data else '<div class="card"><h2>Genotype heatmap</h2><div class="note">Heatmap image unavailable; see the stratified table.</div></div>')
+            + '</div>'
+        )
+        genotype_caveat = (
+            f'<b>Genotype coverage</b>{number(labelled_total)} explicitly labelled accessions across '
+            f'{number(len(genotype_sizes))} genotypes. This is a labelled subset, not the full analysed cohort.'
+        )
+    else:
+        genotype_section = (
+            '<div class="card" style="margin-bottom:16px"><h2>Genotype comparison</h2>'
+            '<div class="note">Not available for this run: no unambiguous explicit genotype labels were found '
+            'in the supplied metadata. Taxonomy alone is not used to infer genotype.</div></div>'
+        )
+        genotype_caveat = '<b>Genotype coverage</b>No usable explicit genotype labels were available for this run.'
 
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -122,7 +173,7 @@ font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .wrap{{max-width:1180px;margin:0 auto}}
 h1{{font-size:27px;margin:0 0 4px;letter-spacing:-.02em}} h1 span{{color:var(--teal)}}
 .sub{{color:var(--dim);font-size:13px;margin-bottom:26px}} .sub b{{color:#cfe0f5;font-weight:600}}
-.kpis{{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:26px}}
+.kpis{{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:26px}}
 .kpi{{background:linear-gradient(180deg,#16233a,#111b2c);border:1px solid var(--line);border-radius:14px;padding:16px 17px}}
 .kpi .v{{font-size:25px;font-weight:700;letter-spacing:-.02em}} .kpi .l{{color:var(--dim);font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;margin-top:3px}}
 .kpi.hl .v{{color:var(--teal)}}
@@ -136,7 +187,7 @@ h1{{font-size:27px;margin:0 0 4px;letter-spacing:-.02em}} h1 span{{color:var(--t
 .tname{{font-size:13px;text-transform:capitalize}} .tbar,.fbar{{display:block;background:#0d1729;border-radius:6px;height:12px;overflow:hidden}}
 .tbar i,.fbar i{{display:block;height:100%;border-radius:6px;background:var(--teal)}}
 .tval{{font-size:12.5px;font-variant-numeric:tabular-nums;color:#cfe0f5}} .tval em{{color:var(--dim);font-style:normal;font-size:11px}}
-table{{width:100%;border-collapse:collapse;font-size:13px}} th{{text-align:left;color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;padding:6px 8px;border-bottom:1px solid var(--line)}}
+table{{width:100%;border-collapse:collapse;font-size:13px}} .table-scroll{{overflow-x:auto}} th{{text-align:left;color:var(--dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;padding:6px 8px;border-bottom:1px solid var(--line)}}
 td{{padding:7px 8px;border-bottom:1px solid #16233a}} tr:last-child td{{border-bottom:0}}
 .mono{{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#d7e6fb}} .num{{text-align:right;font-variant-numeric:tabular-nums}}
 .fcell{{display:flex;align-items:center;gap:9px;min-width:150px}} .fbar{{flex:1;height:8px}} .fval{{width:46px;text-align:right;font-variant-numeric:tabular-nums;color:#cfe0f5;font-size:12px}}
@@ -157,6 +208,7 @@ footer{{margin-top:28px;color:#5f7592;font-size:11.5px;border-top:1px solid #162
  <div class="kpi hl"><div class="v">{number(counts["mutation_rows"])}</div><div class="l">Variant events</div></div>
  <div class="kpi"><div class="v">{number(stats["n_distinct_mutations"])}</div><div class="l">Distinct mutations</div></div>
  <div class="kpi"><div class="v">{number(stats["n_uncertain_calls_excluded"])}</div><div class="l">Uncertain excluded</div></div>
+ <div class="kpi"><div class="v">{number(labelled_total)}</div><div class="l">Genotype-labelled</div></div>
 </div>
 
 <div class="grid">
@@ -176,10 +228,13 @@ footer{{margin-top:28px;color:#5f7592;font-size:11.5px;border-top:1px solid #162
   <div class="note">Calls per 50-nt bin over the 3,182 bp reference.</div></div>
 </div>
 
+{genotype_section}
+
 <div class="caveats">
  <div class="cav"><b>Partial genomes</b>{number(partial_count)} of {number(retained_count)} retained records are PARTIAL; terminal unobserved sequence is not called as deletion.</div>
  <div class="cav"><b>Duplicate sequences</b>{number(duplicate_members)} additional records occur in {number(duplicate_groups)} identical-sequence groups; frequencies count accessions, not unique genomes.</div>
- <div class="cav"><b>No genotype or gene layer</b>Metadata has no genotype column and the table has no codon annotation, so neither comparison is made.</div>
+ <div class="cav">{genotype_caveat}</div>
+ <div class="cav"><b>Interpretation</b>Differences against the single genotype-D reference can include genotype-associated polymorphisms as well as within-genotype variation; they are not automatically clinical or functional effects.</div>
 </div>
 
 <footer><span>Generated from results/statistics_summary.json, results/summary.csv and results/mutation_analysis.json.</span>
@@ -194,9 +249,10 @@ def main():
     for name in ("top_mutations.png", "mutations_along_genome.png"):
         if not (RESULTS / "figures" / name).is_file():
             raise SystemExit(f"Missing figure {RESULTS / 'figures' / name}; run Task 4 first.")
-    analysis, stats, types, top, cleaning, task1_manifest = gather()
+    analysis, stats, types, top, cleaning, task1_manifest, genotype_rows, genotype_figure_data = gather()
     OUTPUT.write_text(
-        render(analysis, stats, types, top, cleaning, task1_manifest),
+        render(analysis, stats, types, top, cleaning, task1_manifest,
+               genotype_rows, genotype_figure_data),
         encoding="utf-8",
     )
     print(f"Wrote {OUTPUT.relative_to(ROOT)}")

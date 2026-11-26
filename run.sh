@@ -313,4 +313,13 @@ else
     run_stage "10/10 dated results archive" make_archive
 fi
 
-log "summary: $(tr -d '\n ' < "$RESULTS_DIR/statistics_summary.json")"
+log "summary: $(tr -d '\\n ' < "$RESULTS_DIR/statistics_summary.json")"
+
+# --------------------------------------------------------- open dashboard
+DASHBOARD="$BASE_DIR/report/dashboard.html"
+if [[ -f "$DASHBOARD" ]] && command -v xdg-open >/dev/null 2>&1; then
+    log "opening dashboard in the default browser"
+    xdg-open "$DASHBOARD" >/dev/null 2>&1 &
+else
+    warn "dashboard was generated at $DASHBOARD, but xdg-open is unavailable"
+fi

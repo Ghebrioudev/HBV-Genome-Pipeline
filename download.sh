@@ -6,4 +6,4 @@
 set -euo pipefail
 
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-exec "$BASE_DIR/data-collection/download.sh" "$@"
+exec bash "$BASE_DIR/data-collection/download.sh" "$@"

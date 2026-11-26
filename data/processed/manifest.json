@@ -4,29 +4,29 @@
     "manifest.json": {
       "bytes": 427,
       "path": "data-collection/data/processed/manifest.json",
-      "sha256": "5d1775818db459fde537561066a0c2fd2dd7bf21948bcba6f204afa6190269b1"
+      "sha256": "f9c686337c0c2dc9d3d663ae4506201376d1dafc7f3dd05bc3951b41d44ff73e"
     },
     "metadata.csv": {
-      "bytes": 53165248,
+      "bytes": 53218764,
       "path": "data-collection/data/processed/metadata.csv",
-      "sha256": "e90499ba688d6ca37f00617ec68151425b1b71242a9f25686da9194b6aa5e202"
+      "sha256": "4ccec632ed25aaeac1c1c973133f5e9b8b45579328854ca563ed3d9b76ecd861"
     },
     "sequences.fasta": {
-      "bytes": 146731669,
+      "bytes": 147207010,
       "path": "data-collection/data/processed/sequences.fasta",
-      "sha256": "b02f7a2ebf188467b92ef2be03e40556d458bed05b655c3db8aeb0c1c9f3b3d1"
+      "sha256": "ba69dc570fa166d9ccadc143cc8f3644570e070a53893c496e6015355f361bef"
     }
   },
   "outputs": [
     {
-      "bytes": 143765248,
+      "bytes": 143990300,
       "path": "data/processed/hbv_sequences.fasta",
-      "sha256": "a2b5ccadb42b38ba5850f3e95e6d094bacfa695aa9fc2b8d7fa3d194e028287f"
+      "sha256": "39c719cd9d3b760a314820bdd555e2c92fa940400e74fda449e0703f87096b70"
     },
     {
-      "bytes": 69478134,
+      "bytes": 69513776,
       "path": "data/processed/hbv_metadata.csv",
-      "sha256": "2605306e9e3efb7521c27b210febe615b470577ce0e2818ea01abf08a32ca8ae"
+      "sha256": "a29716381a493ef3574528c014c22bbf63dfeff24c4b9b7fa0012fae0b08fedd"
     },
     {
       "bytes": 91,
@@ -34,9 +34,9 @@
       "sha256": "f92fbf212d6be2d00c091325639622c521c92af5aceaa5f4b480f0848f2c26e2"
     },
     {
-      "bytes": 381065,
+      "bytes": 401400,
       "path": "results/preprocessing/excluded_non_hbv.csv",
-      "sha256": "c0c43d8b6dc2a5314d41c6cee7dfb8b72f5b2788b8c389830d940067a3655818"
+      "sha256": "9b6e3438cc8bafb5391d06aed4648742aca9cfe0ee9c3c6435cb21990401a53f"
     },
     {
       "bytes": 61,
@@ -56,12 +56,12 @@
     {
       "bytes": 6708194,
       "path": "results/preprocessing/identical_sequences.csv",
-      "sha256": "26c7dc146c298101fcc2bc0c6c8ec140d3a79fc08ef2bbccba10269505230cf7"
+      "sha256": "450d7d35a36573432e786414cbce450a79aff030a4facc732208299390fe9865"
     },
     {
       "bytes": 4140,
       "path": "results/preprocessing/cleaning_report.json",
-      "sha256": "2eb7317906a8938626f708d14a8c1a36f56dbe5aa6f113f009b0c0c4a3ef43bd"
+      "sha256": "3137b244ee3137e94e6ddc6b9e2ec0c5205962ebdf6b7100fda9b5df88ebf158"
     }
   ],
   "processing": {
@@ -84,11 +84,11 @@
     "duplicate_accession_groups": 0,
     "duplicate_accession_identical_records_removed": 0,
     "empty_sequence_records": 0,
-    "excluded_non_hbv_records": 1399,
+    "excluded_non_hbv_records": 1479,
     "extra_records_in_identical_sequence_groups": 31290,
     "identical_sequence_groups": 11913,
-    "input_fasta_records": 142288,
-    "input_metadata_rows": 142288,
+    "input_fasta_records": 142442,
+    "input_metadata_rows": 142442,
     "metadata_rows_without_FASTA_record": 0,
     "records_containing_U": 0,
     "records_containing_gap": 0,
@@ -96,18 +96,18 @@
     "records_with_missing_metadata_length": 0,
     "rejected_fasta_records": 0,
     "rejected_report_rows": 0,
-    "retained_records": 140889,
+    "retained_records": 140963,
     "review_required_records": 0,
     "taxonomy_classification": {
-      "hbv_candidates": 140889,
-      "non_hbv_excluded": 1399,
+      "hbv_candidates": 140963,
+      "non_hbv_excluded": 1479,
       "unresolved": 0
     },
-    "unique_fasta_accessions": 142288,
+    "unique_fasta_accessions": 142442,
     "unresolved_taxonomy_records": 0,
     "unsupported_symbol_records": 0
   },
   "schema_version": 1,
   "source": "HBV Genome Pipeline Task 1 processed dataset",
-  "source_manifest_created_at": "2026-11-20T15:15:46+00:00"
+  "source_manifest_created_at": "2026-11-26T21:11:31+00:00"
 }

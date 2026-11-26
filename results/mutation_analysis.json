@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "stage": "Task 3 \u2014 Sequence Comparison and Mutation Detection",
-  "created_at": "2026-11-20T15:54:05.359921+00:00",
-  "started_at": "2026-11-20T15:16:40.527744+00:00",
-  "input_fasta": "/home/ubuntu/Downloads/HBV-Genome-Pipeline/data/processed/hbv_sequences.fasta",
-  "metadata_csv": "/home/ubuntu/Downloads/HBV-Genome-Pipeline/data/processed/hbv_metadata.csv",
+  "created_at": "2026-11-26T21:34:09.198116+00:00",
+  "started_at": "2026-11-26T21:12:40.204732+00:00",
+  "input_fasta": "/home/ubuntu/V2/HBV-Genome-Pipeline-Updated(1)/HBV-Genome-Pipeline/data/processed/hbv_sequences.fasta",
+  "metadata_csv": "/home/ubuntu/V2/HBV-Genome-Pipeline-Updated(1)/HBV-Genome-Pipeline/data/processed/hbv_metadata.csv",
   "reference": {
     "accession": "NC_003977.2",
     "description": "NC_003977.2 Hepatitis B virus (strain ayw) genome",
@@ -32,21 +32,21 @@
     "circular_origin": "Linear reference coordinates; origin-spanning alignment is a limitation."
   },
   "counts": {
-    "input_sequences": 140889,
+    "input_sequences": 140963,
     "reference_records": 1,
-    "eligible_sequences": 130871,
-    "analyzed_sequences": 128406,
+    "eligible_sequences": 130945,
+    "analyzed_sequences": 128480,
     "skipped_sequences": 12482,
-    "sequences_with_variants": 128066,
+    "sequences_with_variants": 128140,
     "alignment_batches": 262,
-    "mutation_rows": 10567649,
-    "definitive_rows": 10098062,
-    "uncertain_rows": 469587,
+    "mutation_rows": 10575201,
+    "definitive_rows": 10105609,
+    "uncertain_rows": 469592,
     "variants_by_type": {
-      "ambiguous": 469587,
-      "deletion": 976187,
-      "insertion": 24199,
-      "substitution": 9097676
+      "ambiguous": 469592,
+      "deletion": 976292,
+      "insertion": 24202,
+      "substitution": 9105115
     },
     "skipped_by_reason": {
       "below_min_sequence_length": 10017,
@@ -55,7 +55,7 @@
     }
   },
   "outputs": {
-    "mutations_csv": "/home/ubuntu/Downloads/HBV-Genome-Pipeline/results/mutations.csv",
-    "skipped_csv": "/home/ubuntu/Downloads/HBV-Genome-Pipeline/results/mutation_analysis_skipped.csv"
+    "mutations_csv": "/home/ubuntu/V2/HBV-Genome-Pipeline-Updated(1)/HBV-Genome-Pipeline/results/mutations.csv",
+    "skipped_csv": "/home/ubuntu/V2/HBV-Genome-Pipeline-Updated(1)/HBV-Genome-Pipeline/results/mutation_analysis_skipped.csv"
   }
 }

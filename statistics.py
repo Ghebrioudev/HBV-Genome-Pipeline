@@ -38,6 +38,11 @@ ALIASES = {
 AMBIGUOUS = set("RYKMSWBDHVN")
 AMBIGUOUS_RE = "[" + "".join(sorted(AMBIGUOUS)) + "]"
 GENOTYPE_COLUMNS = ["genotype", "Genotype", "hbv_genotype"]
+GENOTYPE_SOURCE_COLUMNS = GENOTYPE_COLUMNS + ["organism_name", "isolate", "lineage"]
+_GENOTYPE_RE = re.compile(
+    r"(?i)\b(?:subgenotype|genotype)\s*[-_:]?\s*([A-I])(?:\d+[a-z]?)?\b"
+    r"|\bHBV[- ]?([A-I])\b"
+)
 MAX_REFERENCE_POSITION = 3182
 DEFAULT_CHUNKSIZE = 250_000
 BIN_SIZE = 50
@@ -170,8 +175,61 @@ def pick_denominator(mut_acc, metadata, skipped, forced, exclude=None):
     )
 
 
+def _extract_genotype(value):
+    """Extract an explicitly stated HBV genotype; never infer from taxonomy."""
+    if value is None or pd.isna(value):
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    # An existing curated genotype column may contain just the letter.
+    if re.fullmatch(r"(?i)[A-I]", text):
+        return text.upper()
+    matches = set()
+    for match in _GENOTYPE_RE.finditer(text):
+        letter = (match.group(1) or match.group(2) or "").upper()
+        if letter:
+            matches.add(letter)
+    return next(iter(matches)) if len(matches) == 1 else None
+
+
+def _metadata_with_genotypes(metadata):
+    """Return accession/genotype rows using only explicit genotype labels.
+
+    If different metadata fields explicitly assign different genotypes to an
+    accession, the accession is excluded rather than assigned arbitrarily.
+    """
+    if metadata is None:
+        return None
+    acc_col = find_accession_column(metadata)
+    if acc_col is None:
+        return None
+    source_cols = [c for c in GENOTYPE_SOURCE_COLUMNS if c in metadata.columns]
+    if not source_cols:
+        return None
+    rows = metadata[[acc_col] + source_cols].copy()
+    rows = rows.rename(columns={acc_col: "accession"})
+    rows["accession"] = rows["accession"].astype(str)
+    by_accession = defaultdict(set)
+    for _, row in rows.iterrows():
+        for col in source_cols:
+            genotype = _extract_genotype(row[col])
+            if genotype:
+                by_accession[row["accession"]].add(genotype)
+    conflicts = sum(len(values) > 1 for values in by_accession.values())
+    clean = [
+        {"accession": accession, "genotype": next(iter(values))}
+        for accession, values in by_accession.items()
+        if len(values) == 1
+    ]
+    rows = pd.DataFrame(clean, columns=["accession", "genotype"])
+    if conflicts:
+        log.warning("Excluded %d accessions with conflicting genotype labels", conflicts)
+    return rows if not rows.empty else None
+
+
 def load_metadata_light(path):
-    """Load only the accession and (if present) genotype columns."""
+    """Load accession plus fields that may contain explicit genotype labels."""
     path = Path(path)
     if not path.is_file():
         return None
@@ -179,10 +237,8 @@ def load_metadata_light(path):
     acc_col = next((c for c in ALIASES["accession"] if c in header), None)
     if acc_col is None:
         return None
-    geno_col = next((c for c in GENOTYPE_COLUMNS if c in header), None)
-    columns = [acc_col] + ([geno_col] if geno_col else [])
-    return pd.read_csv(path, dtype=str, usecols=columns)
-
+    columns = [acc_col] + [c for c in GENOTYPE_SOURCE_COLUMNS if c in header]
+    return pd.read_csv(path, dtype=str, usecols=list(dict.fromkeys(columns)))
 
 def genotype_table(confirmed, metadata, skipped, top_n):
     """Mutation frequency per genotype. Returns None if genotype is unusable.
@@ -192,21 +248,14 @@ def genotype_table(confirmed, metadata, skipped, top_n):
     """
     if metadata is None:
         return None
-    acc_col = find_accession_column(metadata)
-    geno_col = next((c for c in GENOTYPE_COLUMNS if c in metadata.columns), None)
-    if acc_col is None or geno_col is None:
-        log.warning("No accession/genotype column in metadata: genotype comparison skipped")
+    meta = _metadata_with_genotypes(metadata)
+    if meta is None:
+        log.info("No unambiguous explicit genotype labels in metadata; genotype comparison skipped")
         return None
-    meta = metadata[[acc_col, geno_col]].rename(
-        columns={acc_col: "accession", geno_col: "genotype"}
-    )
-    meta["accession"] = meta["accession"].astype(str)
-    meta["genotype"] = meta["genotype"].fillna("").astype(str).str.strip()
-    meta = meta[meta["genotype"] != ""]
     if skipped is not None and find_accession_column(skipped):
         meta = meta[~meta["accession"].isin(skipped[find_accession_column(skipped)].astype(str))]
     if meta.empty:
-        log.warning("Genotype column is empty: genotype comparison skipped")
+        log.info("No genotype-labelled accessions remain after exclusions; genotype comparison skipped")
         return None
     sizes = meta.groupby("genotype")["accession"].nunique()
     merged = add_label(confirmed).assign(accession=lambda d: d["accession"].astype(str))
@@ -227,16 +276,10 @@ def genotype_table_streamed(path, metadata, top_mutations, skipped, chunksize):
     """Chunked version of :func:`genotype_table` for the large table."""
     if metadata is None:
         return None
-    acc_col = find_accession_column(metadata)
-    geno_col = next((c for c in GENOTYPE_COLUMNS if c in metadata.columns), None)
-    if acc_col is None or geno_col is None:
+    meta = _metadata_with_genotypes(metadata)
+    if meta is None:
+        log.info("No unambiguous explicit genotype labels in metadata; genotype comparison skipped")
         return None
-    meta = metadata[[acc_col, geno_col]].rename(
-        columns={acc_col: "accession", geno_col: "genotype"}
-    )
-    meta["accession"] = meta["accession"].astype(str)
-    meta["genotype"] = meta["genotype"].fillna("").astype(str).str.strip()
-    meta = meta[meta["genotype"] != ""]
     if meta.empty:
         return None
     sizes = meta.groupby("genotype")["accession"].nunique()
@@ -258,6 +301,7 @@ def genotype_table_streamed(path, metadata, top_mutations, skipped, chunksize):
         for (mutation, genotype), n in conf.groupby(["mutation", "genotype"]).size().items():
             counts[(mutation, genotype)] += int(n)
     if not counts:
+        log.info("No top-mutation calls overlap the explicitly genotype-labelled accessions")
         return None
     rows = [
         {"mutation": m, "genotype": g, "n_sequences": n}
@@ -451,7 +495,18 @@ def main(argv=None):
     metadata = load_metadata_light(args.metadata)
     skipped = read_csv_or_exit(args.skipped, required=False)
     if metadata is None:
-        log.warning("Metadata not found (%s): no genotype comparison", args.metadata)
+        if args.total_sequences is None:
+            log.warning(
+                "Metadata not found (%s): genotype comparison is unavailable and "
+                "the fallback denominator may overestimate mutation frequencies",
+                args.metadata,
+            )
+        else:
+            log.info(
+                "Metadata not found (%s): genotype comparison is unavailable; "
+                "using the explicitly supplied sequence denominator",
+                args.metadata,
+            )
 
     try:
         agg = stream_aggregate(mutations_path, args.chunksize)
@@ -483,11 +538,16 @@ def main(argv=None):
         mutations_path, metadata, freq["mutation"].head(args.top),
         skipped, args.chunksize,
     )
+    genotype_csv = outdir / "genotype_comparison.csv"
+    genotype_figure = figdir / "genotype_heatmap.png"
     if geno is not None and not geno.empty:
-        geno.to_csv(outdir / "genotype_comparison.csv", index=False)
-        plot_heatmap(geno, figdir / "genotype_heatmap.png")
+        geno.to_csv(genotype_csv, index=False)
+        plot_heatmap(geno, genotype_figure)
     else:
-        log.warning("Genotype comparison skipped: metadata has no usable genotype column")
+        # Do not leave artifacts from a previous run: the dashboard must never
+        # display an outdated genotype comparison as if it belonged to this run.
+        genotype_csv.unlink(missing_ok=True)
+        genotype_figure.unlink(missing_ok=True)
 
     summary = {
         "denominator": int(denom),

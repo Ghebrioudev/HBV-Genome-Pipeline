@@ -101,9 +101,18 @@ def remove_tree(path):
 
 def copy_scripts(project):
     for name in SCRIPTS:
-        (project / name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(ROOT / name, project / name)
-    (project / "run.sh").chmod(0o755)
+        target = project / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / name, target)
+        if target.suffix == ".sh":
+            try:
+                target.chmod(0o755)
+            except OSError:
+                pass
+    try:
+        (project / "run.sh").chmod(0o755)
+    except OSError:
+        pass
 
 
 def build_fixture(project):
@@ -197,7 +206,16 @@ class PipelineIntegrationTest(unittest.TestCase):
         )
 
     def test_clean_start_runs_all_four_stages(self):
-        result = self.run_pipeline("--skip-download")
+        # A captured/non-interactive pipeline run must not launch a GUI browser.
+        marker = self.project / "xdg-open-was-called"
+        opener = self.bindir / "xdg-open"
+        opener.write_text(
+            "#!/usr/bin/env bash\\nprintf called > \"$HBV_XDG_MARKER\"\\n",
+            encoding="utf-8",
+        )
+        opener.chmod(0o755)
+        result = self.run_pipeline("--skip-download", extra_env={"HBV_XDG_MARKER": str(marker)})
+        self.assertFalse(marker.exists(), "headless/non-interactive run must not invoke xdg-open")
         self.assertEqual(
             result.returncode, 0,
             f"pipeline failed\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}",

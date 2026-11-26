@@ -5,11 +5,11 @@
     "duplicate_accession_groups": 0,
     "duplicate_accession_identical_records_removed": 0,
     "empty_sequence_records": 0,
-    "excluded_non_hbv_records": 1399,
+    "excluded_non_hbv_records": 1479,
     "extra_records_in_identical_sequence_groups": 31290,
     "identical_sequence_groups": 11913,
-    "input_fasta_records": 142288,
-    "input_metadata_rows": 142288,
+    "input_fasta_records": 142442,
+    "input_metadata_rows": 142442,
     "metadata_rows_without_FASTA_record": 0,
     "records_containing_U": 0,
     "records_containing_gap": 0,
@@ -17,14 +17,14 @@
     "records_with_missing_metadata_length": 0,
     "rejected_fasta_records": 0,
     "rejected_report_rows": 0,
-    "retained_records": 140889,
+    "retained_records": 140963,
     "review_required_records": 0,
     "taxonomy_classification": {
-      "hbv_candidates": 140889,
-      "non_hbv_excluded": 1399,
+      "hbv_candidates": 140963,
+      "non_hbv_excluded": 1479,
       "unresolved": 0
     },
-    "unique_fasta_accessions": 142288,
+    "unique_fasta_accessions": 142442,
     "unresolved_taxonomy_records": 0,
     "unsupported_symbol_records": 0
   },
@@ -32,17 +32,17 @@
     "manifest.json": {
       "bytes": 427,
       "path": "data-collection/data/processed/manifest.json",
-      "sha256": "5d1775818db459fde537561066a0c2fd2dd7bf21948bcba6f204afa6190269b1"
+      "sha256": "f9c686337c0c2dc9d3d663ae4506201376d1dafc7f3dd05bc3951b41d44ff73e"
     },
     "metadata.csv": {
-      "bytes": 53165248,
+      "bytes": 53218764,
       "path": "data-collection/data/processed/metadata.csv",
-      "sha256": "e90499ba688d6ca37f00617ec68151425b1b71242a9f25686da9194b6aa5e202"
+      "sha256": "4ccec632ed25aaeac1c1c973133f5e9b8b45579328854ca563ed3d9b76ecd861"
     },
     "sequences.fasta": {
-      "bytes": 146731669,
+      "bytes": 147207010,
       "path": "data-collection/data/processed/sequences.fasta",
-      "sha256": "b02f7a2ebf188467b92ef2be03e40556d458bed05b655c3db8aeb0c1c9f3b3d1"
+      "sha256": "ba69dc570fa166d9ccadc143cc8f3644570e070a53893c496e6015355f361bef"
     }
   },
   "policies": {
@@ -61,37 +61,37 @@
   },
   "project": "HBV Genome Pipeline",
   "retained_ambiguity_statistics": {
-    "ambiguous_percentage": 0.392668,
-    "ambiguous_positions": 508170,
+    "ambiguous_percentage": 0.392014,
+    "ambiguous_positions": 508176,
     "counts_by_symbol": {
       "B": 187,
       "D": 186,
-      "H": 208,
-      "K": 6410,
+      "H": 209,
+      "K": 6411,
       "M": 10512,
       "N": 443092,
       "R": 18131,
-      "S": 3730,
+      "S": 3731,
       "V": 194,
-      "W": 7102,
-      "Y": 18418
+      "W": 7103,
+      "Y": 18420
     },
-    "records_with_ambiguity": 18285,
-    "retained_nucleotide_positions": 129414793
+    "records_with_ambiguity": 18286,
+    "retained_nucleotide_positions": 129632175
   },
   "retained_completeness_counts": {
-    "COMPLETE": 13469,
-    "PARTIAL": 127420
+    "COMPLETE": 13535,
+    "PARTIAL": 127428
   },
   "retained_sequence_length_statistics": {
-    "count": 140889,
+    "count": 140963,
     "maximum": 10123,
-    "mean": 918.5585,
+    "mean": 919.6184,
     "median": 606,
     "minimum": 1
   },
   "schema_version": 1,
-  "source_manifest_created_at": "2026-11-20T15:15:46+00:00",
+  "source_manifest_created_at": "2026-11-26T21:11:31+00:00",
   "stage": "Task 2 - Data Preprocessing",
   "warnings": [
     "Records with missing metadata length are retained with the original field left blank; actual sequence length is recorded separately.",

@@ -28,9 +28,17 @@ def run(args: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
 
 class SyntaxTests(unittest.TestCase):
     def test_scripts_are_executable(self):
+        import os
         for script in SCRIPTS:
             self.assertTrue(script.exists(), script)
-            self.assertTrue(script.stat().st_mode & 0o111, f"{script} is not executable")
+            if os.name == "posix":
+                self.assertTrue(script.stat().st_mode & 0o111, f"{script} is not executable")
+            else:
+                rel = script.relative_to(BASE_DIR.parent).as_posix()
+                res = subprocess.run(["git", "ls-files", "-s", rel], cwd=BASE_DIR.parent, capture_output=True, text=True)
+                if res.returncode == 0 and res.stdout.strip():
+                    mode = res.stdout.split()[0]
+                    self.assertEqual(mode, "100755", f"{rel} is not tracked as executable (100755) in git")
 
     def test_bash_syntax(self):
         for script in SCRIPTS:

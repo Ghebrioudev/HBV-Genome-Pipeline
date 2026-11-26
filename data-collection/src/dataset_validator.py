@@ -212,7 +212,7 @@ def write_checksums(files: list[Path], destination: Path, base: Path | None = No
     with destination.open("w", encoding="utf-8") as handle:
         for file in files:
             if file.is_file():
-                shown = os.path.relpath(file, base) if base else str(file)
+                shown = Path(os.path.relpath(file, base)).as_posix() if base else Path(file).as_posix()
                 handle.write(f"{sha256_file(file)}  {shown}\n")
     return destination
 

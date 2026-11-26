@@ -397,7 +397,7 @@ On systems with limited RAM, reduce the number of alignment threads:
 ### 3. NCBI download rate limits (HTTP 429)
 The NCBI Datasets API limits unauthenticated requests to 3 requests per second. The pipeline includes automatic exponential backoff. To increase your rate limit to 10 requests per second, obtain an NCBI API key from NCBI Account Settings and set:
 ```bash
-export NCBI_API_KEY="your_api_key_here"
+export NCBI_API_KEY="https://api.ncbi.nlm.nih.gov/datasets/v2/virus/genome/download"
 ./run.sh
 ```
 

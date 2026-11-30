@@ -46,10 +46,11 @@ NO_ARCHIVE=0
 TAXON="${HBV_TAXON:-10404}"
 THREADS=1
 TOP=20
+MAX_RECORDS=""
 
 usage() {
     cat <<EOF
-Usage: $(basename "$0") [-h] [-s] [-c] [-f] [-n] [-t TAXON] [-j THREADS] [-k TOP]
+Usage: $(basename "$0") [-h] [-s] [-c] [-f] [-n] [-t TAXON] [-j THREADS] [-k TOP] [-m N]
 
 Runs the complete HBV Genome Pipeline (download -> integrity -> preprocessing
 -> MAFFT mutation detection -> statistics/figures -> dashboard -> archive).
@@ -65,6 +66,9 @@ Options:
                 Hepatitis B virus records are selected afterwards).
   -j THREADS    MAFFT threads per alignment batch (default: $THREADS).
   -k TOP        Number of top mutations plotted and cross-checked (default: $TOP).
+  -m N          Keep only N retained sequences (evenly spaced across the
+                validated records) for a fast demo/presentation run.
+                Default: keep all sequences.
 
 Long aliases: --help, --skip-download, --clean, --force.
 
@@ -95,7 +99,7 @@ for argument in "$@"; do
 done
 set -- "${args[@]+"${args[@]}"}"
 
-while getopts ":hscfnt:j:k:" opt; do
+while getopts ":hscfnt:j:k:m:" opt; do
     case "$opt" in
         h) usage; exit 0 ;;
         s) SKIP_DOWNLOAD=1 ;;
@@ -105,6 +109,7 @@ while getopts ":hscfnt:j:k:" opt; do
         t) TAXON="$OPTARG" ;;
         j) THREADS="$OPTARG" ;;
         k) TOP="$OPTARG" ;;
+        m) MAX_RECORDS="$OPTARG" ;;
         :) printf 'Error: option -%s requires a value\n\n' "$OPTARG" >&2; usage >&2; exit "$EXIT_USAGE" ;;
         \?) printf 'Error: unknown option: -%s\n\n' "$OPTARG" >&2; usage >&2; exit "$EXIT_USAGE" ;;
     esac
@@ -118,6 +123,9 @@ fi
 [[ "$TAXON" =~ ^[0-9]+$ ]]       || die "-t expects a numeric NCBI taxonomy id, got '$TAXON'" "$EXIT_USAGE"
 [[ "$THREADS" =~ ^[1-9][0-9]*$ ]] || die "-j expects a positive integer, got '$THREADS'" "$EXIT_USAGE"
 [[ "$TOP" =~ ^[1-9][0-9]*$ ]]     || die "-k expects a positive integer, got '$TOP'" "$EXIT_USAGE"
+if [[ -n "$MAX_RECORDS" ]]; then
+    [[ "$MAX_RECORDS" =~ ^[1-9][0-9]*$ ]] || die "-m expects a positive integer, got '$MAX_RECORDS'" "$EXIT_USAGE"
+fi
 
 # -------------------------------------------- temporary files and signals
 mkdir -p "$LOG_DIR"
@@ -188,7 +196,7 @@ exec > >(stamp_lines | tee -a "$LOG_FILE") \
     2> >(stamp_lines | tee -a "$LOG_FILE" >&2)
 
 log "HBV Genome Pipeline — run started in $BASE_DIR"
-log "options: skip_download=$SKIP_DOWNLOAD clean=$CLEAN_RESULTS force=$FORCE_DOWNLOAD taxon=$TAXON threads=$THREADS top=$TOP archive=$(( ! NO_ARCHIVE ))"
+log "options: skip_download=$SKIP_DOWNLOAD clean=$CLEAN_RESULTS force=$FORCE_DOWNLOAD taxon=$TAXON threads=$THREADS top=$TOP max_records=${MAX_RECORDS:-all} archive=$(( ! NO_ARCHIVE ))"
 
 # ------------------------------------------------------------ preflight
 if [[ -z "${PYTHON:-}" && -x "$BASE_DIR/.venv/bin/python" ]]; then
@@ -262,10 +270,12 @@ run_stage "3/10 shell profile of the sequences" \
         -i "$TASK1_DIR/sequences.fasta" -o "$RESULTS_DIR/shell"
 
 # ----------------------------------------------------------- 4..6 Python
+preprocess_args=(--input-dir "$TASK1_DIR" --output-dir "$CLEAN_DIR" --reports-dir "$RESULTS_DIR/preprocessing")
+if [[ -n "$MAX_RECORDS" ]]; then
+    preprocess_args+=(--max-records "$MAX_RECORDS")
+fi
 run_stage "4/10 preprocess (HBV filter, validation)" \
-    "$PYTHON" "$BASE_DIR/preprocess.py" \
-        --input-dir "$TASK1_DIR" --output-dir "$CLEAN_DIR" \
-        --reports-dir "$RESULTS_DIR/preprocessing"
+    "$PYTHON" "$BASE_DIR/preprocess.py" "${preprocess_args[@]}"
 
 run_stage "5/10 MAFFT alignment and mutation detection" \
     "$PYTHON" "$BASE_DIR/analyze_mutations.py" \

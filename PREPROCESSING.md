@@ -22,6 +22,19 @@ python3 preprocess.py \
   --reports-dir results/preprocessing
 ```
 
+For fast demo or presentation runs, `--max-records N` keeps only `N` retained
+records in the cleaned output (evenly spaced across the validated records, with
+`NC_003977.2` always kept because Task 3 aligns to it):
+
+```bash
+python3 preprocess.py --max-records 5000
+```
+
+The validation and audit reports still describe the complete input; only the
+cleaned FASTA/metadata, retained-record statistics and the manifest record count
+are reduced. The limit is recorded in `manifest.json` and
+`cleaning_report.json` (`record_limit`, `retained_records_before_limit`).
+
 Before processing, the script verifies the SHA-256 hashes recorded in the Task 1
 `manifest.json`. A checksum mismatch, missing input or mismatch between the
 manifest record count and FASTA count causes a non-zero exit. Task 1 files are

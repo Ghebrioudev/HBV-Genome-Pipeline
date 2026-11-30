@@ -320,5 +320,49 @@ class PreprocessingTests(unittest.TestCase):
         self.assertTrue(any(item["path"].endswith("cleaning_report.json") for item in manifest_on_disk["outputs"]))
 
 
+    def test_max_records_limits_cleaned_output_evenly(self):
+        records = [("AB{:06d}.1 sample".format(i), "ACGTACGT") for i in range(10)]
+        input_dir = make_dataset(self.root, records)
+        result, _manifest, _hashes = preprocess.process_dataset(
+            input_dir / "sequences.fasta",
+            input_dir / "metadata.csv",
+            input_dir / "manifest.json",
+            max_records=3,
+        )
+        self.assertEqual(result.counts["retained_records"], 3)
+        self.assertEqual(result.counts["retained_records_before_limit"], 10)
+        self.assertEqual(result.counts["record_limit"], 3)
+        self.assertEqual(
+            [record[0].accession for record in result.retained_records],
+            ["AB000000.1", "AB000003.1", "AB000006.1"],
+        )
+        self.assertEqual(result.length_stats["count"], 3)
+
+    def test_max_records_above_retained_count_keeps_everything(self):
+        input_dir = make_dataset(self.root, [("AB123456.1 sample", "ACGTACGT")])
+        result, _manifest, _hashes = preprocess.process_dataset(
+            input_dir / "sequences.fasta",
+            input_dir / "metadata.csv",
+            input_dir / "manifest.json",
+            max_records=100,
+        )
+        self.assertEqual(result.counts["retained_records"], 1)
+        self.assertEqual(result.counts["retained_records_before_limit"], 1)
+
+    def test_max_records_always_keeps_the_task3_reference(self):
+        records = [("AB{:06d}.1 sample".format(i), "ACGTACGT") for i in range(10)]
+        records.append(("NC_003977.2 reference", "ACGTACGT"))
+        input_dir = make_dataset(self.root, records)
+        result, _manifest, _hashes = preprocess.process_dataset(
+            input_dir / "sequences.fasta",
+            input_dir / "metadata.csv",
+            input_dir / "manifest.json",
+            max_records=3,
+        )
+        accessions = [record[0].accession for record in result.retained_records]
+        self.assertEqual(len(accessions), 3)
+        self.assertIn(preprocess.REFERENCE_ACCESSION, accessions)
+
+
 if __name__ == "__main__":
     unittest.main()

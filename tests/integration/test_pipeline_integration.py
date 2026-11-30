@@ -270,7 +270,7 @@ class PipelineIntegrationTest(unittest.TestCase):
     def test_help_lists_getopts_options(self):
         result = self.run_pipeline("-h")
         self.assertEqual(result.returncode, 0, result.stderr)
-        for option in ("-h", "-s", "-c", "-f", "-n", "-t TAXON", "-j THREADS"):
+        for option in ("-h", "-s", "-c", "-f", "-n", "-t TAXON", "-j THREADS", "-m N"):
             self.assertIn(option, result.stdout)
 
     def test_option_value_is_validated(self):
@@ -280,6 +280,9 @@ class PipelineIntegrationTest(unittest.TestCase):
         bad_value = self.run_pipeline("-s", "-j", "zero")
         self.assertEqual(bad_value.returncode, 2)
         self.assertIn("positive integer", bad_value.stderr)
+        bad_count = self.run_pipeline("-s", "-m", "0")
+        self.assertEqual(bad_count.returncode, 2)
+        self.assertIn("positive integer", bad_count.stderr)
 
     def test_full_run_writes_log_checksums_archive_and_locks_raw_data(self):
         result = self.run_pipeline("-s", "-k", "5")

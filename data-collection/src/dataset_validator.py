@@ -7,9 +7,9 @@ Checks performed
 2. ZIP archives are readable, complete and contain the expected members.
 3. Every FASTA file parses: at least one record, a header per record, and only
    IUPAC nucleotide characters in the sequence bodies.
-4. The dataset size is compared against the project window (default 100 MB –
-   1 GB). The policy decides whether an out-of-window size is fatal (``hard``)
-   or only a warning (``warn``).
+4. The dataset size must not exceed the project limit (default 100 MB). The
+   policy decides whether an out-of-range size is fatal (``hard``) or only a
+   warning (``warn``).
 5. SHA-256 checksums are calculated for every artefact and written out.
 
 Usage
@@ -34,8 +34,8 @@ from pathlib import Path
 CHUNK_SIZE = 1 << 20
 FASTA_SUFFIXES = {".fa", ".fna", ".fasta", ".fas"}
 IUPAC = set("ACGTUNRYKMSWBDHVacgtunrykmswbdhv-")
-MIN_MB = 100.0
-MAX_MB = 1024.0
+MIN_MB = 0.0
+MAX_MB = 100.0
 
 
 class ValidationError(RuntimeError):

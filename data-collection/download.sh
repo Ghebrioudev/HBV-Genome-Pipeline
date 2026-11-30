@@ -22,15 +22,15 @@ TAXON="${HBV_TAXON:-10404}"
 INCLUDE="genome"
 INPUT_FILE=""
 FORCE=""
-MIN_MB="100"
-MAX_MB="1024"
+MIN_MB="0"
+MAX_MB="100"
 API_KEY="${NCBI_API_KEY:-}"
 
 info()  { printf '[download] %s\n' "$*" >&2; }
 fail()  { printf '[download] ERROR: %s\n' "$*" >&2; exit 1; }
 
 usage() {
-  sed -n '3,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '3,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
   cat <<'EOF'
 
 Options:
@@ -38,8 +38,8 @@ Options:
   --include LIST     Comma separated sequence types (default: genome)
   --file PATH        Use a local FASTA/.gz/.zip instead of the NCBI API
   --out-dir DIR      Override the raw download directory
-  --min-mb N         Minimum dataset size in MB (default: 100)
-  --max-mb N         Maximum dataset size in MB (default: 1024)
+  --min-mb N         Minimum dataset size in MB (default: 0)
+  --max-mb N         Maximum dataset size in MB (default: 100)
   --api-key KEY      Optional NCBI API key (or set NCBI_API_KEY)
   --force            Re-download even when a valid package already exists
   -h, --help         Show this help
@@ -76,11 +76,11 @@ if [[ -n "$INPUT_FILE" ]]; then
   [[ -f "$INPUT_FILE" ]] || fail "input file not found: $INPUT_FILE"
   info "source: local file ($INPUT_FILE)"
 
-  info "step 1/3 — validating local dataset (size policy: warn)"
+  info "step 1/3 — validating local dataset (size policy: hard)"
   python3 "$SRC_DIR/dataset_validator.py" \
     --dataset "$INPUT_FILE" \
     --min-mb "$MIN_MB" --max-mb "$MAX_MB" \
-    --size-policy warn \
+    --size-policy hard \
     --report-json "$CHK_DIR/local_validation.json" \
     || fail "local dataset failed validation"
 

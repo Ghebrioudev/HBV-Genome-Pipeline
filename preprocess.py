@@ -31,8 +31,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
-SCRIPT_VERSION = "1.0.0"
+SCRIPT_VERSION = "1.1.0"
 HBV_TAXON_ID = "10407"
+# Task 3 aligns everything to this reference, so a limited subset must keep it.
+REFERENCE_ACCESSION = "NC_003977.2"
 HEPADNAVIRIDAE_NAME = "hepadnaviridae"
 HBV_NAME = "hepatitis b virus"
 DNA_IUPAC = frozenset("ACGTRYSWKMBDHVN")
@@ -315,8 +317,16 @@ def process_dataset(
     sequences_path: Path,
     metadata_path: Path,
     manifest_path: Path,
+    max_records: Optional[int] = None,
 ) -> Tuple[ProcessingResult, Dict[str, object], Dict[str, Dict[str, object]]]:
-    """Run taxonomy filtering, validation, deduplication and reporting in memory."""
+    """Run taxonomy filtering, validation, deduplication and reporting in memory.
+
+    ``max_records`` optionally limits the retained records written downstream.
+    The subset is evenly spaced across the retained list so it stays
+    representative instead of taking one contiguous block. Validation and audit
+    reports always describe the complete input; only the cleaned outputs and
+    retained-record statistics are reduced.
+    """
     input_manifest, input_hashes = verify_input_manifest(manifest_path, sequences_path, metadata_path)
     metadata_by_accession, metadata_columns, metadata_row_count = load_metadata(metadata_path)
     print("[preprocess] Loaded {} metadata rows.".format(metadata_row_count), file=sys.stderr, flush=True)
@@ -414,11 +424,6 @@ def process_dataset(
     empty_sequence_records = 0
     uracil_records = 0
     gap_records = 0
-    ambiguous_positions = 0
-    nucleotide_counts: Counter = Counter()
-    retained_lengths: List[int] = []
-    ambiguity_symbol_counts: Counter = Counter()
-    completeness_counts: Counter = Counter()
     missing_metadata_length_count = 0
 
     # The original metadata CSV is accession-sorted while FASTA order can be
@@ -525,11 +530,6 @@ def process_dataset(
             continue
 
         ambiguous_count = AMBIGUOUS_SYMBOL_RE.subn("", sequence)[1]
-        nucleotide_counts.update(sequence)
-        ambiguous_positions += ambiguous_count
-        retained_lengths.append(len(sequence))
-        completeness = (metadata.get("completeness") or "UNKNOWN").strip().upper() or "UNKNOWN"
-        completeness_counts[completeness] += 1
         derived = {
             "sequence_length": len(sequence),
             "sequence_sha256": digest,
@@ -579,6 +579,46 @@ def process_dataset(
                     "accession": record.accession,
                 })
 
+    # Optional deterministic subsample for fast/demo runs: keep the cleaned
+    # outputs small while the validation reports above still describe the full
+    # input. Indices are evenly spaced so the subset is not one contiguous block.
+    retained_before_limit = len(retained)
+    if max_records is not None and 0 < max_records < retained_before_limit:
+        step = retained_before_limit / max_records
+        indices = sorted({int(index * step) for index in range(max_records)})
+        # Task 3 aligns against the reference record, so never sample it away.
+        reference_index = next(
+            (
+                index
+                for index, (record, _metadata, _derived) in enumerate(retained)
+                if record.accession == REFERENCE_ACCESSION
+            ),
+            None,
+        )
+        if reference_index is not None and reference_index not in indices:
+            indices[-1] = reference_index
+            indices = sorted(set(indices))
+        retained = [retained[index] for index in indices]
+        print(
+            "[preprocess] Limited cleaned output to {} of {} retained records (evenly spaced).".format(
+                len(retained), retained_before_limit
+            ),
+            file=sys.stderr,
+            flush=True,
+        )
+
+    # Retained-record statistics are derived from the final (possibly limited)
+    # record list, so they always describe the data written downstream.
+    retained_lengths = [len(record.sequence) for record, _metadata, _derived in retained]
+    nucleotide_counts: Counter = Counter()
+    for record, _metadata, _derived in retained:
+        nucleotide_counts.update(record.sequence)
+    ambiguous_positions = sum(int(derived["ambiguous_count"]) for _record, _metadata, derived in retained)
+    completeness_counts: Counter = Counter()
+    for _record, metadata, _derived in retained:
+        completeness = (metadata.get("completeness") or "UNKNOWN").strip().upper() or "UNKNOWN"
+        completeness_counts[completeness] += 1
+
     # Preserve FASTA ordering in the cleaned FASTA and matching metadata CSV.
     lengths_total = sum(retained_lengths)
     ambiguity_symbol_counts = {symbol: nucleotide_counts.get(symbol, 0) for symbol in sorted(AMBIGUOUS_IUPAC)}
@@ -599,6 +639,8 @@ def process_dataset(
         "input_metadata_rows": metadata_row_count,
         "unique_fasta_accessions": len(fasta_groups),
         "retained_records": len(retained),
+        "retained_records_before_limit": retained_before_limit,
+        "record_limit": max_records,
         "rejected_fasta_records": sequence_rejected_count,
         "rejected_report_rows": len(rejected),
         "excluded_non_hbv_records": len(excluded),
@@ -772,6 +814,9 @@ def write_outputs(
                 "sequence_alignment_performed": False,
                 "configuration": {
                     "min_sequence_length": None,
+                    "max_records": result.counts.get("record_limit"),
+                    "max_records_selection": "evenly spaced across retained records",
+                    "max_records_protected_accession": REFERENCE_ACCESSION,
                     "accepted_dna_symbols": "ACGTRYSWKMBDHVN",
                     "preserve_partial_sequences": True,
                     "preserve_iupac_ambiguity": True,
@@ -816,6 +861,16 @@ def build_parser(repo_root: Path) -> argparse.ArgumentParser:
         default=repo_root / "results" / "preprocessing",
         help="Directory for preprocessing audit reports",
     )
+    parser.add_argument(
+        "--max-records",
+        type=int,
+        default=None,
+        help=(
+            "Keep only this many retained records in the cleaned output (evenly "
+            "spaced). Useful for fast demo runs; audit reports still cover the "
+            "complete input. Default: keep all records."
+        ),
+    )
     return parser
 
 
@@ -831,7 +886,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     try:
         result, input_manifest, input_hashes = process_dataset(
-            sequences_path, metadata_path, manifest_path
+            sequences_path, metadata_path, manifest_path, max_records=args.max_records
         )
         metadata_columns = result.metadata_columns
         manifest = write_outputs(
@@ -849,6 +904,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     summary = {
         "retained_records": result.counts["retained_records"],
+        "retained_records_before_limit": result.counts["retained_records_before_limit"],
+        "record_limit": result.counts["record_limit"],
         "rejected_fasta_records": result.counts["rejected_fasta_records"],
         "excluded_non_hbv_records": result.counts["excluded_non_hbv_records"],
         "unresolved_taxonomy_records": result.counts["unresolved_taxonomy_records"],

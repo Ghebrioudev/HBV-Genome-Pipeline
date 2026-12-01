@@ -14,7 +14,7 @@
 | Download date of the reference snapshot | **2026-11-14 12:36:39 UTC** (first retrieval); re-verified 2026-11-15 00:18 UTC with the identical archive SHA-256 |
 | Format | ZIP containing `genomic.fna` (FASTA), `data_report.jsonl` (metadata, JSON Lines), `dataset_catalog.json`, `md5sum.txt` |
 | Size — downloaded ZIP | 32,898,096 bytes (31.4 MiB, compressed) |
-| Size — dataset (extracted package) | **425,368,669 bytes = 405.7 MiB** (`genomic.fna` 146,731,669 B + `data_report.jsonl` 278,634,873 B + small files) — inside the 100 MB – 1 GB range required, checked automatically by `dataset_validator.py --size-policy hard` |
+| Size — dataset (extracted package) | **425,368,669 bytes = 405.7 MiB** (`genomic.fna` 146,731,669 B + `data_report.jsonl` 278,634,873 B + small files). This snapshot was retrieved before the 100 MB import cap, so re-importing it requires `--max-mb 1024`; the cap is enforced by `dataset_validator.py --size-policy hard`. |
 | Content | 142,288 nucleotide records, 132,005,421 nt (140,889 HBV records after filtering) |
 
 ### Integrity

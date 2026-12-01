@@ -53,6 +53,13 @@ class CliContractTests(unittest.TestCase):
         self.assertIn("--taxon", result.stdout)
         self.assertIn("--file", result.stdout)
 
+    def test_download_help_documents_100_mb_import_cap(self):
+        result = run(["bash", "download.sh", "--help"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--max-mb", result.stdout)
+        self.assertIn("default: 100", result.stdout)
+        self.assertNotIn("set -euo pipefail", result.stdout)
+
     def test_unknown_argument_is_rejected(self):
         result = run(["bash", "download.sh", "--not-a-flag"])
         self.assertNotEqual(result.returncode, 0)

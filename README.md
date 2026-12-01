@@ -149,7 +149,7 @@ conda activate hbv-pipeline
 The complete pipeline is launched through `run.sh`:
 
 ```text
-./run.sh [-h] [-s] [-c] [-f] [-n] [-t TAXON] [-j THREADS] [-k TOP]
+./run.sh [-h] [-s] [-c] [-f] [-n] [-t TAXON] [-j THREADS] [-k TOP] [-m N]
 ```
 
 ### Available Options (Handled via `getopts`)
@@ -164,6 +164,7 @@ The complete pipeline is launched through `run.sh`:
 | `-t TAXON` | — | NCBI taxonomy ID to download (default: `10404`, *Hepadnaviridae*). |
 | `-j THREADS` | — | Number of MAFFT alignment threads per batch (default: `1`). |
 | `-k TOP` | — | Number of top mutations to plot and cross-check in shell (default: `20`). |
+| `-m N` | — | Keep only `N` retained sequences (evenly spaced across the validated records; the reference `NC_003977.2` is always kept) for a fast demo/presentation run. Default: keep all sequences. |
 
 ### Environment Variables
 

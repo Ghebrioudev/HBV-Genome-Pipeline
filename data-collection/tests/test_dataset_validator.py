@@ -9,6 +9,8 @@ from pathlib import Path
 
 import helpers  # noqa: F401  (sets up sys.path)
 from dataset_validator import (
+    MAX_MB,
+    MIN_MB,
     ValidationError,
     is_fasta_name,
     sha256_file,
@@ -126,6 +128,16 @@ class ValidatorTests(unittest.TestCase):
         with self.assertRaises(ValidationError) as ctx:
             validate_dataset(path, min_mb=0, max_mb=0.000001, size_policy="hard")
         self.assertIn("above the allowed maximum", str(ctx.exception))
+
+    def test_default_limits_cap_imports_at_100_mb(self):
+        self.assertEqual(MAX_MB, 100.0)
+        self.assertEqual(MIN_MB, 0.0)
+
+    def test_default_limits_accept_a_small_dataset(self):
+        path = helpers.write_fasta(self.tmp / "small.fasta")
+        report = validate_dataset(path)
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["warnings"], [])
 
     def test_invalid_size_policy_rejected(self):
         path = helpers.write_fasta(self.tmp / "ok.fasta")

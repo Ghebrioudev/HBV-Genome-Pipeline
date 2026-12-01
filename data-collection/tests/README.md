@@ -10,7 +10,7 @@ Phase 1 test suite — standard library `unittest` only, fully offline.
 
 | Module | What it protects |
 |---|---|
-| `test_dataset_validator.py` | FASTA / `.gz` / `.zip` parsing, IUPAC validation, empty records, the 100 MB – 1 GB size policy (`hard` vs `warn`), SHA-256 and portable checksum paths |
+| `test_dataset_validator.py` | FASTA / `.gz` / `.zip` parsing, IUPAC validation, empty records, the 100 MB import cap (`hard` vs `warn`), SHA-256 and portable checksum paths |
 | `test_file_loader.py` | local `.fasta`/`.gz`/`.zip` → `sequences.fasta` + `metadata.csv`; NCBI report mapping (camelCase and snake_case); column order; missing-package errors |
 | `test_ncbi_client.py` | request payload shape, ZIP validation, safe extraction, path-traversal rejection, retry/backoff on 429, fail-fast on 404, atomic `.part` handling. `urllib` is mocked — **no network** |
 | `test_shell_scripts.py` | `bash -n`, executable bits, `--help`, unknown arguments, missing input, and that a failed `download.sh` never modifies `data/processed/` |

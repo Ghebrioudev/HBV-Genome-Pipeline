@@ -11,8 +11,8 @@ set -euo pipefail
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DATASET=""
 POLICY="warn"
-MIN_MB="100"
-MAX_MB="1024"
+MIN_MB="0"
+MAX_MB="100"
 REPORT=""
 
 usage() {
@@ -20,8 +20,8 @@ usage() {
 Options:
   --dataset PATH   File or directory to validate (required)
   --strict         Treat out-of-range size as a failure (hard policy)
-  --min-mb N       Minimum size in MB (default: 100)
-  --max-mb N       Maximum size in MB (default: 1024)
+  --min-mb N       Minimum size in MB (default: 0)
+  --max-mb N       Maximum size in MB (default: 100)
   --report PATH    Write the JSON validation report to this path
   -h, --help       Show this help
 EOF

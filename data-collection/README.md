@@ -39,7 +39,7 @@ input source ────┤                            ├──> normalise ─
    `https://api.ncbi.nlm.nih.gov/datasets/v2/virus/genome/download`, streams the
    ZIP to `<name>.part`, validates it, then promotes it atomically.
 2. **Validate** — `src/dataset_validator.py` checks ZIP integrity, FASTA parsing,
-   IUPAC characters, record counts and the 100 MB – 1 GB size window.
+   IUPAC characters, record counts and the 100 MB maximum import size.
 3. **Normalise** — `src/file_loader.py` writes `sequences.fasta`, `metadata.csv`
    and `manifest.json`. The processed directory is staged and only swapped in
    after every step succeeds.
@@ -53,13 +53,14 @@ input source ────┤                            ├──> normalise ─
 | `--include LIST` | `genome` | `genome,cds,protein,annotation,biosample` |
 | `--file PATH` | — | Use a local dataset instead of the API |
 | `--out-dir DIR` | `data/raw` | Raw download directory |
-| `--min-mb N` | `100` | Minimum dataset size |
-| `--max-mb N` | `1024` | Maximum dataset size |
+| `--min-mb N` | `0` | Minimum dataset size |
+| `--max-mb N` | `100` | Maximum dataset size (imports above this are rejected) |
 | `--api-key KEY` | `$NCBI_API_KEY` | Optional NCBI API key |
 | `--force` | off | Re-download even if a valid package is cached |
 
-The local pathway always uses the **warn** size policy (a small test file should
-not be fatal); the NCBI pathway uses the **hard** policy.
+Both pathways use the **hard** size policy: an import larger than 100 MB is
+rejected before anything reaches `data/processed/`. Pass a larger `--max-mb`
+(e.g. `--max-mb 1024`) only when you deliberately need a bigger dataset.
 
 ## Outputs
 
@@ -118,7 +119,7 @@ bash -n download.sh scripts/validate_dataset.sh
 python3 -m py_compile src/*.py
 
 # small dataset smoke test (fast, ~12 KB) — note: replaces data/processed
-./download.sh --taxon 10406 --min-mb 0
+./download.sh --taxon 10406
 ```
 
 ## Troubleshooting
@@ -127,7 +128,7 @@ python3 -m py_compile src/*.py
 |---|---|
 | `HTTP 429` | Rate limit (5 req/min). The client backs off automatically; wait and retry. |
 | `HTTP 404` | Wrong endpoint — only `POST /v2/virus/genome/download` exists. |
-| `below the required minimum of 100 MB` | Query returned a small subset (e.g. `--complete-only`). Raise scope or lower `--min-mb`. |
+| `above the allowed maximum of 100 MB` | The dataset is larger than the import cap. Use a smaller subset, or raise `--max-mb` deliberately. |
 | `not a valid ZIP archive` | Interrupted download. Re-run with `--force`. |
 | `no FASTA records found` | The local file is not FASTA, or a ZIP has no FASTA members. |
 | Stale dataset after changing `--taxon` | Handled automatically: the cached request is compared and re-downloaded when it differs. |
